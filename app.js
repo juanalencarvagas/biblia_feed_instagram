@@ -18,7 +18,8 @@ const hooks = ['Palavra do dia','Para refletir','Leitura da manhã','Verso para 
 const prompts = ['O que Deus está te mostrando aqui?','Qual palavra mais falou com você?','Ore com base neste trecho.','Leve este versículo para o seu dia.','Guarde esta verdade no coração.','Compartilhe esta leitura com alguém.'];
 const sponsorLines = ['Plano bíblico em 7 dias','Comece sua jornada diária','Leitura guiada para esta semana','Devocional com continuidade automática'];
 
-let books = [], booksEn = [], enIndex = new Map(), entries = [], onlySaved = false;
+let books = [], booksEn = [], booksEs = [], enIndex = new Map(), esIndex = new Map(), esNames = new Map(), entries = [], onlySaved = false;
+let tlang = safeJSON('bf_tlang', 'es') === 'en' ? 'en' : 'es';
 let likes = new Set(safeJSON('bf_likes', [])), saved = new Set(safeJSON('bf_saved', []));
 let opts = safeJSON('bf_settings', {book: 41, chapter: 7, mode: 'group', font: 0});
 
@@ -28,6 +29,7 @@ function esc(v){ return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 function toast(s){ $('toast').textContent = s; $('toast').style.display='block'; clearTimeout(toast.timer); toast.timer = setTimeout(()=>$('toast').style.display='none', 2400); }
 function ref(v){ return `${v.book} ${v.chapter}:${v.first}${v.last!==v.first?'–'+v.last:''}`; }
 function refEn(v){ const name = PT_TO_EN[v.book] || v.book; return `${name} ${v.chapter}:${v.first}${v.last!==v.first?'-'+v.last:''}`; }
+function refEs(v){ const name = esNames.get(v.bookId) || v.book; return `${name} ${v.chapter}:${v.first}${v.last!==v.first?'-'+v.last:''}`; }
 function key(v){ return `${v.bookId}:${v.chapter}:${v.first}:${v.last}`; }
 function textOf(v){ return v.items.map(x=>x.text).join(' '); }
 function verseHtml(v){ return v.items.map(x => `<span class="vnum">v${x.number}</span> ${keywordHtml(x.text)}`).join(' '); }
@@ -38,11 +40,19 @@ function stats(v){ const h = hash(key(v)); const likes = (h % 3200) + 80; return
 function themeFor(i,v){ return { template: templates[i % templates.length], bg: backgrounds[(i + v.bookId) % backgrounds.length], hook: hooks[(i + v.chapter) % hooks.length], prompt: prompts[(i + v.first) % prompts.length], sponsor: sponsorLines[(i + v.last) % sponsorLines.length] }; }
 
 function buildEnIndex(){
-  enIndex = new Map();
+  enIndex = new Map(); esIndex = new Map(); esNames = new Map();
   for (const b of booksEn) {
     for (const c of b.chapters || []) {
       for (const verse of c.verses || []) {
         enIndex.set(`${b.id}:${c.number}:${verse.number}`, verse.text);
+      }
+    }
+  }
+  for (const b of booksEs) {
+    esNames.set(b.id, b.name);
+    for (const c of b.chapters || []) {
+      for (const verse of c.verses || []) {
+        esIndex.set(`${b.id}:${c.number}:${verse.number}`, verse.text);
       }
     }
   }
@@ -56,7 +66,8 @@ function buildEntries(){
   for (let i=0; i<c.verses.length; i+=n) {
     const chunk = c.verses.slice(i, i+n);
     const chunkEn = chunk.map(v => ({ number: v.number, text: enIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
-    entries.push({ bookId:b.id, book:b.name, chapter:c.number, first:chunk[0].number, last:chunk.at(-1).number, items:chunk, itemsEn:chunkEn });
+    const chunkEs = chunk.map(v => ({ number: v.number, text: esIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
+    entries.push({ bookId:b.id, book:b.name, chapter:c.number, first:chunk[0].number, last:chunk.at(-1).number, items:chunk, itemsEn:chunkEn, itemsEs:chunkEs });
   }
   if (onlySaved) entries = entries.filter(v => saved.has(key(v)));
 }
@@ -103,11 +114,27 @@ function renderCountLine(v, meta){
   return `<div class="socialline">Curtido por <strong>palavra_do_dia</strong> e outras ${esc(meta.stats.likesText)} pessoas</div>`;
 }
 
+const TRANSLATIONS = {
+  es: { title: 'Comparación en español', name: 'RV 1909', label: 'ES', itemsKey: 'itemsEs', ref: refEs, missing: 'A tradução Reina-Valera 1909 será baixada automaticamente na primeira execução com internet disponível.' },
+  en: { title: 'English comparison', name: 'KJV', label: 'EN', itemsKey: 'itemsEn', ref: refEn, missing: 'A tradução KJV será baixada automaticamente na primeira execução com internet disponível.' }
+};
 function renderFooterTranslation(v){
-  const items = (v.itemsEn || []).filter(x => x.text && x.text.trim());
-  if (!items.length) return `<div class="translationbox warning"><div class="translationhead"><span>English comparison</span><b>KJV</b></div><div class="translationtext">A tradução KJV será baixada automaticamente na primeira execução com internet disponível.</div></div>`;
+  const t = TRANSLATIONS[tlang];
+  const switcher = `<span class="langswitch">${Object.entries(TRANSLATIONS).map(([k, x]) => `<button type="button" class="langbtn${k===tlang?' active':''}" data-lang="${k}" aria-pressed="${k===tlang}">${x.label}</button>`).join('')}</span>`;
+  const head = `<div class="translationhead"><span>${t.title} · <b>${t.name}</b></span>${switcher}</div>`;
+  const items = (v[t.itemsKey] || []).filter(x => x.text && x.text.trim());
+  if (!items.length) return `<div class="translationbox warning" data-key="${esc(key(v))}">${head}<div class="translationtext">${t.missing}</div></div>`;
   const formatted = items.map(x => `<span class="vnum">v${x.number}</span> ${esc(x.text)}`).join(' ');
-  return `<div class="translationbox"><div class="translationhead"><span>English comparison</span><b>KJV</b></div><div class="translationtext">${formatted}</div><div class="translationref">${esc(refEn(v))}</div></div>`;
+  return `<div class="translationbox" data-key="${esc(key(v))}">${head}<div class="translationtext">${formatted}</div><div class="translationref">${esc(t.ref(v))}</div></div>`;
+}
+function setTranslationLang(lang){
+  if (lang === tlang || !TRANSLATIONS[lang]) return;
+  tlang = lang; save('bf_tlang', lang);
+  const byKey = new Map(entries.map(e => [key(e), e]));
+  document.querySelectorAll('.translationbox').forEach(box => {
+    const v = byKey.get(box.dataset.key);
+    if (v) box.outerHTML = renderFooterTranslation(v);
+  });
 }
 
 // Seleção da cena: cada cena do manifesto (assets/scenes/manifest.json) pontua pelas palavras
@@ -301,6 +328,10 @@ function showFeed(){
   entries.forEach((e, i) => frag.append(createPost(e, i)));
   $('posts').append(frag);
 }
+$('posts').addEventListener('click', e => {
+  const btn = e.target.closest('.langbtn');
+  if (btn) setTranslationLang(btn.dataset.lang);
+});
 
 async function share(text){
   try {
@@ -497,8 +528,10 @@ async function init(){
     try { buildSceneIndex(await (await fetch('/assets/scenes/manifest.json')).json()); } catch (e) { console.warn('manifesto de cenas indisponível', e); }
     books = data.books || [];
     booksEn = data.booksEn || [];
+    booksEs = data.booksEs || [];
     buildEnIndex();
     if (data.warningEn) console.warn(data.warningEn);
+    if (data.warningEs) console.warn(data.warningEs);
     if (!books.some(x => x.id === opts.book)) { opts.book = 41; opts.chapter = 7; }
     if (!books.find(x => x.id === opts.book)?.chapters[opts.chapter-1]) opts.chapter = 1;
     showFeed();

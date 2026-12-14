@@ -168,3 +168,5 @@ body.bold-nouns .kw{font-weight:800;text-shadow:none;box-shadow:inset 0 -.32em 0
 .accountbtn{display:none;width:32px;height:32px;padding:0;border-radius:50%;overflow:hidden;border:1px solid var(--line)!important;background:#303749;color:#ebc78d;font-size:15px;font-weight:700;place-items:center}
 .accountbtn img{width:100%;height:100%;object-fit:cover}
 @media (max-width:1210px){.accountbtn:not([hidden]){display:grid}}
+
+.langswitch{display:inline-flex;gap:4px}.langbtn{background:transparent;border:1px solid #2d3340;color:#b1b6bf;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer}.langbtn.active{background:#f0cf95;border-color:#f0cf95;color:#10141c}

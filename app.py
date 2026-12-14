@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 DATA_PT = ROOT / 'almeida-livre.json'
 DATA_EN = ROOT / 'kjv.json'
+DATA_ES = ROOT / 'reina-valera-1909.json'
 SOURCES_PT = [
     'https://raw.githubusercontent.com/midvash/bible-data/main/versions/pt/almeida-livre/almeida-livre.json',
 ]
@@ -20,8 +21,13 @@ SOURCES_EN = [
     'https://raw.githubusercontent.com/midvash/bible-data/main/versions/en/king-james/king-james.json',
     'https://raw.githubusercontent.com/midvash/bible-data/main/versions/en/king-james-version/king-james-version.json',
 ]
+SOURCES_ES = [
+    'https://raw.githubusercontent.com/scrollmapper/bible_databases/master/formats/json/SpaRV.json',
+]
 PT_BOOKS = 'Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos|Provérbios|Eclesiastes|Cânticos|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oséias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse'.split('|')
 EN_BOOKS = 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalms|Proverbs|Ecclesiastes|Song of Songs|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation'.split('|')
+
+ES_BOOKS = 'Génesis|Éxodo|Levítico|Números|Deuteronomio|Josué|Jueces|Rut|1 Samuel|2 Samuel|1 Reyes|2 Reyes|1 Crónicas|2 Crónicas|Esdras|Nehemías|Ester|Job|Salmos|Proverbios|Eclesiastés|Cantares|Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Oseas|Joel|Amós|Abdías|Jonás|Miqueas|Nahúm|Habacuc|Sofonías|Hageo|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|1 Corintios|2 Corintios|Gálatas|Efesios|Filipenses|Colosenses|1 Tesalonicenses|2 Tesalonicenses|1 Timoteo|2 Timoteo|Tito|Filemón|Hebreos|Santiago|1 Pedro|2 Pedro|1 Juan|2 Juan|3 Juan|Judas|Apocalipsis'.split('|')
 
 _cache = None
 _lock = threading.Lock()
@@ -54,7 +60,7 @@ def normalize(raw, names):
                 {
                     'number': c.get('chapter', i + 1),
                     'verses': [
-                        {'number': v['number'], 'text': v['text']}
+                        {'number': v.get('number', v.get('verse')), 'text': v['text']}
                         for v in c.get('verses', [])
                     ],
                 }
@@ -95,9 +101,17 @@ def get_bibles():
         except Exception as exc:  # pragma: no cover
             en = {'books': []}
             en_error = str(exc)
-        payload = {'books': pt['books'], 'booksEn': en.get('books', [])}
+        es_error = None
+        try:
+            es = load_json(DATA_ES, SOURCES_ES, ES_BOOKS, required=False)
+        except Exception as exc:  # pragma: no cover
+            es = {'books': []}
+            es_error = str(exc)
+        payload = {'books': pt['books'], 'booksEn': en.get('books', []), 'booksEs': (es or {}).get('books', [])}
         if en_error:
             payload['warningEn'] = en_error
+        if es_error:
+            payload['warningEs'] = es_error
         _cache = json.dumps(payload, ensure_ascii=False).encode('utf-8')
         return _cache
 

@@ -24,8 +24,9 @@ Leitor bíblico pessoal que abre no navegador, mas roda em um servidor Python lo
 Na primeira inicialização o app tenta baixar:
 - **Almeida Livre** (português, domínio público)
 - **KJV / King James Version** (inglês, domínio público)
+- **Reina-Valera 1909** (espanhol, domínio público)
 
-Depois disso, os arquivos ficam guardados na pasta do projeto (`almeida-livre.json` e `kjv.json`).
+Depois disso, os arquivos ficam guardados na pasta do projeto (`almeida-livre.json`, `kjv.json` e `reina-valera-1909.json`).
 
 ## O que há nesta versão
 
@@ -33,7 +34,7 @@ Depois disso, os arquivos ficam guardados na pasta do projeto (`almeida-livre.js
 - Menu lateral, stories bíblicos e sugestões na barra direita.
 - **Feed com posts variados**: o visual muda de card para card para parecer mais orgânico.
 - O texto central do versículo continua no estilo visual da versão 2.
-- Rodapé com **tradução comparativa em inglês (KJV)** do mesmo trecho.
+- Rodapé com **tradução comparativa** do mesmo trecho, com seletor **ES / EN** (espanhol Reina-Valera 1909 por padrão; inglês KJV).
 - Pesquisa bíblica, salvos, compartilhamento e reflexões pessoais.
 - Layout responsivo para telas menores.
 
