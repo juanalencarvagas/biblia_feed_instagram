@@ -71,7 +71,7 @@ function buildEntries(){
   entries = [];
   const b = books.find(x => x.id === Number(opts.book)); if (!b) return;
   const c = b.chapters[Number(opts.chapter)-1]; if (!c) return;
-  const n = opts.mode === 'verse' ? 1 : opts.mode === 'five' ? 5 : 3;
+  const n = { verse: 1, two: 2, group: 3, five: 5 }[opts.mode] || 3;
   for (let i=0; i<c.verses.length; i+=n) {
     const chunk = c.verses.slice(i, i+n);
     const chunkEn = chunk.map(v => ({ number: v.number, text: enIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
@@ -379,7 +379,7 @@ function chooser(){
      <label for="book">Livro bíblico</label><select id="book"></select>
      <label for="chapter">Capítulo</label><select id="chapter"></select>
      <label for="mode">Tamanho das passagens</label>
-     <select id="mode"><option value="verse">1 versículo por publicação</option><option value="group">3 versículos por publicação</option><option value="five">5 versículos por publicação</option></select>
+     <select id="mode"><option value="verse">1 versículo por publicação</option><option value="two">2 versículos por publicação</option><option value="group">3 versículos por publicação</option><option value="five">5 versículos por publicação</option></select>
      <label for="font">Tamanho da fonte</label><input id="font" type="range" min="-7" max="12" value="${opts.font||0}">
      <div class="buttons"><button class="btn primary" id="start">Abrir leitura</button><button class="btn" id="resume">Continuar leitura</button></div>`,
     ()=>{
