@@ -18,8 +18,8 @@ const hooks = ['Palavra do dia','Para refletir','Leitura da manhã','Verso para 
 const prompts = ['O que Deus está te mostrando aqui?','Qual palavra mais falou com você?','Ore com base neste trecho.','Leve este versículo para o seu dia.','Guarde esta verdade no coração.','Compartilhe esta leitura com alguém.'];
 const sponsorLines = ['Plano bíblico em 7 dias','Comece sua jornada diária','Leitura guiada para esta semana','Devocional com continuidade automática'];
 
-let books = [], booksEn = [], booksEs = [], enIndex = new Map(), esIndex = new Map(), esNames = new Map(), entries = [], onlySaved = false;
-let tlang = safeJSON('bf_tlang', 'es') === 'en' ? 'en' : 'es';
+let books = [], booksEn = [], booksEs = [], booksFr = [], enIndex = new Map(), esIndex = new Map(), frIndex = new Map(), esNames = new Map(), frNames = new Map(), entries = [], onlySaved = false;
+let tlang = ['es','en','fr'].includes(safeJSON('bf_tlang', 'es')) ? safeJSON('bf_tlang', 'es') : 'es';
 let likes = new Set(safeJSON('bf_likes', [])), saved = new Set(safeJSON('bf_saved', []));
 let opts = safeJSON('bf_settings', {book: 41, chapter: 7, mode: 'group', font: 0});
 
@@ -30,6 +30,7 @@ function toast(s){ $('toast').textContent = s; $('toast').style.display='block';
 function ref(v){ return `${v.book} ${v.chapter}:${v.first}${v.last!==v.first?'–'+v.last:''}`; }
 function refEn(v){ const name = PT_TO_EN[v.book] || v.book; return `${name} ${v.chapter}:${v.first}${v.last!==v.first?'-'+v.last:''}`; }
 function refEs(v){ const name = esNames.get(v.bookId) || v.book; return `${name} ${v.chapter}:${v.first}${v.last!==v.first?'-'+v.last:''}`; }
+function refFr(v){ const name = frNames.get(v.bookId) || v.book; return `${name} ${v.chapter}:${v.first}${v.last!==v.first?'-'+v.last:''}`; }
 function key(v){ return `${v.bookId}:${v.chapter}:${v.first}:${v.last}`; }
 function textOf(v){ return v.items.map(x=>x.text).join(' '); }
 function verseHtml(v){ return v.items.map(x => `<span class="vnum">v${x.number}</span> ${keywordHtml(x.text)}`).join(' '); }
@@ -40,7 +41,7 @@ function stats(v){ const h = hash(key(v)); const likes = (h % 3200) + 80; return
 function themeFor(i,v){ return { template: templates[i % templates.length], bg: backgrounds[(i + v.bookId) % backgrounds.length], hook: hooks[(i + v.chapter) % hooks.length], prompt: prompts[(i + v.first) % prompts.length], sponsor: sponsorLines[(i + v.last) % sponsorLines.length] }; }
 
 function buildEnIndex(){
-  enIndex = new Map(); esIndex = new Map(); esNames = new Map();
+  enIndex = new Map(); esIndex = new Map(); frIndex = new Map(); esNames = new Map(); frNames = new Map();
   for (const b of booksEn) {
     for (const c of b.chapters || []) {
       for (const verse of c.verses || []) {
@@ -56,6 +57,14 @@ function buildEnIndex(){
       }
     }
   }
+  for (const b of booksFr) {
+    frNames.set(b.id, b.name);
+    for (const c of b.chapters || []) {
+      for (const verse of c.verses || []) {
+        frIndex.set(`${b.id}:${c.number}:${verse.number}`, verse.text);
+      }
+    }
+  }
 }
 
 function buildEntries(){
@@ -67,7 +76,8 @@ function buildEntries(){
     const chunk = c.verses.slice(i, i+n);
     const chunkEn = chunk.map(v => ({ number: v.number, text: enIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
     const chunkEs = chunk.map(v => ({ number: v.number, text: esIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
-    entries.push({ bookId:b.id, book:b.name, chapter:c.number, first:chunk[0].number, last:chunk.at(-1).number, items:chunk, itemsEn:chunkEn, itemsEs:chunkEs });
+    const chunkFr = chunk.map(v => ({ number: v.number, text: frIndex.get(`${b.id}:${c.number}:${v.number}`) || '' }));
+    entries.push({ bookId:b.id, book:b.name, chapter:c.number, first:chunk[0].number, last:chunk.at(-1).number, items:chunk, itemsEn:chunkEn, itemsEs:chunkEs, itemsFr:chunkFr });
   }
   if (onlySaved) entries = entries.filter(v => saved.has(key(v)));
 }
@@ -116,7 +126,8 @@ function renderCountLine(v, meta){
 
 const TRANSLATIONS = {
   es: { title: 'Comparación en español', name: 'RV 1909', label: 'ES', itemsKey: 'itemsEs', ref: refEs, missing: 'A tradução Reina-Valera 1909 será baixada automaticamente na primeira execução com internet disponível.' },
-  en: { title: 'English comparison', name: 'KJV', label: 'EN', itemsKey: 'itemsEn', ref: refEn, missing: 'A tradução KJV será baixada automaticamente na primeira execução com internet disponível.' }
+  en: { title: 'English comparison', name: 'KJV', label: 'EN', itemsKey: 'itemsEn', ref: refEn, missing: 'A tradução KJV será baixada automaticamente na primeira execução com internet disponível.' },
+  fr: { title: 'Comparaison en français', name: 'LSG 1910', label: 'FR', itemsKey: 'itemsFr', ref: refFr, missing: 'A tradução Louis Segond 1910 será baixada automaticamente na primeira execução com internet disponível.' }
 };
 function renderFooterTranslation(v){
   const t = TRANSLATIONS[tlang];
@@ -529,9 +540,11 @@ async function init(){
     books = data.books || [];
     booksEn = data.booksEn || [];
     booksEs = data.booksEs || [];
+    booksFr = data.booksFr || [];
     buildEnIndex();
     if (data.warningEn) console.warn(data.warningEn);
     if (data.warningEs) console.warn(data.warningEs);
+    if (data.warningFr) console.warn(data.warningFr);
     if (!books.some(x => x.id === opts.book)) { opts.book = 41; opts.chapter = 7; }
     if (!books.find(x => x.id === opts.book)?.chapters[opts.chapter-1]) opts.chapter = 1;
     showFeed();

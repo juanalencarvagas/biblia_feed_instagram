@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 DATA_PT = ROOT / 'almeida-livre.json'
 DATA_EN = ROOT / 'kjv.json'
 DATA_ES = ROOT / 'reina-valera-1909.json'
+DATA_FR = ROOT / 'louis-segond-1910.json'
 SOURCES_PT = [
     'https://raw.githubusercontent.com/midvash/bible-data/main/versions/pt/almeida-livre/almeida-livre.json',
 ]
@@ -24,10 +25,15 @@ SOURCES_EN = [
 SOURCES_ES = [
     'https://raw.githubusercontent.com/scrollmapper/bible_databases/master/formats/json/SpaRV.json',
 ]
+SOURCES_FR = [
+    'https://raw.githubusercontent.com/midvash/bible-data/main/versions/fr/lsg/lsg.json',
+]
 PT_BOOKS = 'Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos|Provérbios|Eclesiastes|Cânticos|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oséias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse'.split('|')
 EN_BOOKS = 'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalms|Proverbs|Ecclesiastes|Song of Songs|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation'.split('|')
 
 ES_BOOKS = 'Génesis|Éxodo|Levítico|Números|Deuteronomio|Josué|Jueces|Rut|1 Samuel|2 Samuel|1 Reyes|2 Reyes|1 Crónicas|2 Crónicas|Esdras|Nehemías|Ester|Job|Salmos|Proverbios|Eclesiastés|Cantares|Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Oseas|Joel|Amós|Abdías|Jonás|Miqueas|Nahúm|Habacuc|Sofonías|Hageo|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|1 Corintios|2 Corintios|Gálatas|Efesios|Filipenses|Colosenses|1 Tesalonicenses|2 Tesalonicenses|1 Timoteo|2 Timoteo|Tito|Filemón|Hebreos|Santiago|1 Pedro|2 Pedro|1 Juan|2 Juan|3 Juan|Judas|Apocalipsis'.split('|')
+FR_BOOKS = 'Genèse|Exode|Lévitique|Nombres|Deutéronome|Josué|Juges|Ruth|1 Samuel|2 Samuel|1 Rois|2 Rois|1 Chroniques|2 Chroniques|Esdras|Néhémie|Esther|Job|Psaumes|Proverbes|Ecclésiaste|Cantique des Cantiques|Ésaïe|Jérémie|Lamentations|Ézéchiel|Daniel|Osée|Joël|Amos|Abdias|Jonas|Michée|Nahum|Habacuc|Sophonie|Aggée|Zacharie|Malachie|Matthieu|Marc|Luc|Jean|Actes|Romains|1 Corinthiens|2 Corinthiens|Galates|Éphésiens|Philippiens|Colossiens|1 Thessaloniciens|2 Thessaloniciens|1 Timothée|2 Timothée|Tite|Philémon|Hébreux|Jacques|1 Pierre|2 Pierre|1 Jean|2 Jean|3 Jean|Jude|Apocalypse'.split('|')
+
 
 _cache = None
 _lock = threading.Lock()
@@ -60,7 +66,7 @@ def normalize(raw, names):
                 {
                     'number': c.get('chapter', i + 1),
                     'verses': [
-                        {'number': v.get('number', v.get('verse')), 'text': v['text']}
+                        {'number': v.get('number', v.get('verse')), 'text': v['text'].replace("''", "'")}
                         for v in c.get('verses', [])
                     ],
                 }
@@ -107,7 +113,15 @@ def get_bibles():
         except Exception as exc:  # pragma: no cover
             es = {'books': []}
             es_error = str(exc)
-        payload = {'books': pt['books'], 'booksEn': en.get('books', []), 'booksEs': (es or {}).get('books', [])}
+        fr_error = None
+        try:
+            fr = load_json(DATA_FR, SOURCES_FR, FR_BOOKS, required=False)
+        except Exception as exc:  # pragma: no cover
+            fr = {'books': []}
+            fr_error = str(exc)
+        payload = {'books': pt['books'], 'booksEn': en.get('books', []), 'booksEs': (es or {}).get('books', []), 'booksFr': (fr or {}).get('books', [])}
+        if fr_error:
+            payload['warningFr'] = fr_error
         if en_error:
             payload['warningEn'] = en_error
         if es_error:

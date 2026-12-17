@@ -21,12 +21,16 @@ Leitor bíblico pessoal que abre no navegador, mas roda em um servidor Python lo
 
 ## Primeira execução
 
-Na primeira inicialização o app tenta baixar:
-- **Almeida Livre** (português, domínio público)
-- **KJV / King James Version** (inglês, domínio público)
-- **Reina-Valera 1909** (espanhol, domínio público)
+Na primeira inicialização o app tenta baixar as traduções abaixo. Depois disso, os arquivos ficam guardados na pasta do projeto.
 
-Depois disso, os arquivos ficam guardados na pasta do projeto (`almeida-livre.json`, `kjv.json` e `reina-valera-1909.json`).
+## Fontes das traduções
+
+| Idioma | Tradução | Licença | Arquivo local | Fonte |
+|---|---|---|---|---|
+| Português (texto principal) | Bíblia Livre (Almeida 1819, rev. 2018) | CC BY | `almeida-livre.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/pt/almeida-livre) |
+| Espanhol (padrão no rodapé) | Reina-Valera 1909 | Domínio público | `reina-valera-1909.json` | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) (`SpaRV.json`, licença MIT do repositório) |
+| Inglês | King James Version (KJV) | Domínio público | `kjv.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/en/kjv) |
+| Francês | Louis Segond 1910 | Domínio público | `louis-segond-1910.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/fr/lsg) |
 
 ## O que há nesta versão
 
@@ -34,7 +38,7 @@ Depois disso, os arquivos ficam guardados na pasta do projeto (`almeida-livre.js
 - Menu lateral, stories bíblicos e sugestões na barra direita.
 - **Feed com posts variados**: o visual muda de card para card para parecer mais orgânico.
 - O texto central do versículo continua no estilo visual da versão 2.
-- Rodapé com **tradução comparativa** do mesmo trecho, com seletor **ES / EN** (espanhol Reina-Valera 1909 por padrão; inglês KJV).
+- Rodapé com **tradução comparativa** do mesmo trecho, com seletor **ES / EN / FR** (espanhol Reina-Valera 1909 por padrão; inglês KJV; francês Louis Segond 1910).
 - Pesquisa bíblica, salvos, compartilhamento e reflexões pessoais.
 - Layout responsivo para telas menores.
 
