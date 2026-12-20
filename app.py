@@ -2,6 +2,7 @@
 """Bíblia Feed 3.0: leitor bíblico local com layout inspirado no Instagram."""
 import json
 import os
+import re
 import threading
 import urllib.request
 import webbrowser
@@ -10,12 +11,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-DATA_PT = ROOT / 'almeida-livre.json'
+DATA_PT = ROOT / 'almeida-corrigida-fiel.json'
 DATA_EN = ROOT / 'kjv.json'
 DATA_ES = ROOT / 'reina-valera-1909.json'
 DATA_FR = ROOT / 'louis-segond-1910.json'
 SOURCES_PT = [
-    'https://raw.githubusercontent.com/midvash/bible-data/main/versions/pt/almeida-livre/almeida-livre.json',
+    'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json',
 ]
 SOURCES_EN = [
     'https://raw.githubusercontent.com/midvash/bible-data/main/versions/en/kjv/kjv.json',
@@ -53,7 +54,22 @@ def download_first(urls):
     raise RuntimeError('Nenhuma fonte configurada')
 
 
-def normalize(raw, names):
+def fix_pt(text):
+    # A fonte da ACF traz espaço antes da pontuação (ex.: "Senhor ,"); em português não existe.
+    return re.sub(r'\s+([,.;:!?])', r'\1', text)
+
+
+def normalize(raw, names, fix=None):
+    fix = fix or (lambda t: t)
+    # Alguns formatos são uma lista de livros com capítulos como listas de versículos (texto puro).
+    if isinstance(raw, list):
+        raw = {'books': [
+            {'chapters': [
+                {'chapter': ci + 1, 'verses': [{'number': vi + 1, 'text': t} for vi, t in enumerate(c)]}
+                for ci, c in enumerate(b.get('chapters', []))
+            ]}
+            for b in raw
+        ]}
     books = raw.get('books', [])
     if len(books) != 66:
         raise ValueError('Fonte não retornou os 66 livros esperados')
@@ -66,7 +82,7 @@ def normalize(raw, names):
                 {
                     'number': c.get('chapter', i + 1),
                     'verses': [
-                        {'number': v.get('number', v.get('verse')), 'text': v['text'].replace("''", "'")}
+                        {'number': v.get('number', v.get('verse')), 'text': fix(v['text'].replace("''", "'").strip())}
                         for v in c.get('verses', [])
                     ],
                 }
@@ -76,15 +92,15 @@ def normalize(raw, names):
     return result
 
 
-def load_json(path, urls, names, required=True):
+def load_json(path, urls, names, required=True, fix=None):
     if not path.exists():
         if not urls:
             if required:
                 raise RuntimeError('Fonte não configurada')
             return None
         data = download_first(urls)
-        raw = json.loads(data)
-        normalized = normalize(raw, names)
+        raw = json.loads(data.decode('utf-8-sig'))
+        normalized = normalize(raw, names, fix)
         path.write_text(json.dumps({'books': normalized}, ensure_ascii=False), encoding='utf-8')
         return {'books': normalized}
     raw = json.loads(path.read_text(encoding='utf-8'))
@@ -100,7 +116,7 @@ def get_bibles():
     with _lock:
         if _cache is not None:
             return _cache
-        pt = load_json(DATA_PT, SOURCES_PT, PT_BOOKS, required=True)
+        pt = load_json(DATA_PT, SOURCES_PT, PT_BOOKS, required=True, fix=fix_pt)
         en_error = None
         try:
             en = load_json(DATA_EN, SOURCES_EN, EN_BOOKS, required=False)

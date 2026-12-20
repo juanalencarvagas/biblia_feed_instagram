@@ -27,10 +27,18 @@ Na primeira inicialização o app tenta baixar as traduções abaixo. Depois dis
 
 | Idioma | Tradução | Licença | Arquivo local | Fonte |
 |---|---|---|---|---|
-| Português (texto principal) | Bíblia Livre (Almeida 1819, rev. 2018) | CC BY | `almeida-livre.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/pt/almeida-livre) |
+| Português (texto principal) | Almeida Corrigida Fiel (ACF) | Não verificada pelo projeto-fonte (uso pessoal/local) | `almeida-corrigida-fiel.json` | [thiagobodruk/bible](https://github.com/thiagobodruk/bible/blob/master/json/pt_acf.json) (`pt_acf.json`) |
 | Espanhol (padrão no rodapé) | Reina-Valera 1909 | Domínio público | `reina-valera-1909.json` | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) (`SpaRV.json`, licença MIT do repositório) |
 | Inglês | King James Version (KJV) | Domínio público | `kjv.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/en/kjv) |
 | Francês | Louis Segond 1910 | Domínio público | `louis-segond-1910.json` | [midvash/bible-data](https://github.com/midvash/bible-data/tree/main/versions/fr/lsg) |
+
+Notas sobre as fontes:
+
+- **Português (ACF):** nome no índice da fonte: *Almeida Corrigida e Revisada Fiel* (`pt_acf`), do repositório [thiagobodruk/bible](https://github.com/thiagobodruk/bible). Esse projeto licencia (MIT) apenas a estrutura dos arquivos; os direitos de cada texto bíblico continuam com seus detentores e ele não verificou o status de cada versão. Por isso o app é de uso pessoal/local; se for publicar ou distribuir, confira a licença da ACF antes.
+- **Tratamento do texto:** ao baixar, o app remove o espaço antes da pontuação que vem na fonte da ACF (ex.: `Senhor ,` vira `Senhor,`). O texto bíblico em si não é alterado.
+- **Numeração:** a ACF tem um versículo a mais que as demais traduções em Juízes 5, 1 Samuel 20, 1 Reis 22 e 3 João 1. Nesses capítulos, o último versículo do texto em português pode não corresponder ao do bloco comparativo (ES/EN/FR).
+- **Espanhol:** a Reina-Valera 1909 mantém a grafia da época (ex.: "fué", "vió"). A RVR 1960, mais comum, tem direitos autorais e não é usada.
+- **Troca de fonte:** para mudar uma tradução, altere `DATA_*` e `SOURCES_*` em `app.py` e apague o arquivo `.json` correspondente; ele será baixado de novo na próxima execução.
 
 ## O que há nesta versão
 
@@ -46,13 +54,13 @@ Na primeira inicialização o app tenta baixar as traduções abaixo. Depois dis
 
 - Os retratos de personagens são representações artísticas.
 - O app é pessoal/local: não há contas reais, curtidas compartilhadas ou comentários públicos.
-- Se a KJV não puder ser baixada na primeira vez, o app continua funcionando em português e mostra um aviso no bloco de comparação.
+- Se uma tradução comparativa (ES, EN ou FR) não puder ser baixada na primeira vez, o app continua funcionando em português e mostra um aviso no bloco de comparação. Já o texto em português é obrigatório na primeira execução.
 
 ## Melhorias da versão 4.0
 - Seis composições visuais diferentes: fotografia, editorial de papel, carrossel com slides navegáveis, retrato dividido, colagem e card de destaque.
 - Fotos opcionais carregadas pela internet (Unsplash) com fundo local de reserva.
 - Sem caixa de anotações/reflexões: removida.
-- O texto Almeida Livre permanece no centro dos cards e a KJV abaixo de cada post.
+- O texto Almeida Corrigida Fiel permanece no centro dos cards e a KJV abaixo de cada post.
 - Os cards se ajustam ao texto, evitando a rolagem interna dos versículos.
 
 

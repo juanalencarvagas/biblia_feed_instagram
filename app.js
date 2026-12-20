@@ -241,7 +241,7 @@ function renderCaption(v, meta){
         : `O que Deus está falando ao seu coração em ${esc(ref(v))}?`;
   return `
     <div class="microcopy">${line}</div>
-    <div class="smallmuted">${esc(v.book)} · Capítulo ${v.chapter} · Almeida Livre</div>
+    <div class="smallmuted">${esc(v.book)} · Capítulo ${v.chapter} · Almeida Corrigida Fiel</div>
     ${renderFooterTranslation(v)}`;
 }
 
